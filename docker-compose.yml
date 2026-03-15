@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  timetree-exporter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: timetree-exporter
+    ports:
+      - "8087:8080"
+    volumes:
+      # Persist cache across container restarts
+      - timetree_cache:/tmp/timetree_cache
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TIMETREE_CACHE_DIR=/tmp/timetree_cache
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  timetree_cache:
+    driver: local
