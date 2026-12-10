@@ -5,7 +5,6 @@ This module contains the User class, which is responsible for handling user-rela
 import logging
 import re
 import uuid
-from typing import Union
 
 import requests
 
@@ -21,7 +20,7 @@ logger = logging.getLogger(__name__)
 CSRF_TOKEN_PATTERN = re.compile(r'<meta name="csrf-token" content="([^"]+)"')
 
 
-def extract_csrf_token(html: str) -> Union[str, None]:
+def extract_csrf_token(html: str) -> str | None:
     """
     Extract the Rails CSRF token from the sign-in page.
 
@@ -33,14 +32,15 @@ def extract_csrf_token(html: str) -> Union[str, None]:
     return match.group(1) if match else None
 
 
-def _extract_error_code(response: requests.Response) -> Union[int, None]:
-    """Extract the API error code from a response body."""
+def _extract_error_code(response: requests.Response) -> int | None:
+    """Extract API error code from a login response body."""
     try:
         body = response.json()
     except ValueError:
         return None
 
     error = body.get("error")
+
     return error.get("code") if isinstance(error, dict) else None
 
 
@@ -60,7 +60,7 @@ def _raise_login_error(response: requests.Response) -> None:
     raise AuthenticationError(f"Login failed (HTTP {response.status_code}, code={error_code})")
 
 
-def login(email, password) -> Union[str, None]:
+def login(email, password) -> str | None:
     """
     Log in to the TimeTree app and return the session ID.
 
@@ -124,8 +124,8 @@ class AuthenticationError(Exception):
 
 
 class InvalidCredentialsError(AuthenticationError):
-    """Exception raised when the email or password is invalid."""
+    """Exception raised when email or password is invalid."""
 
 
 class RateLimitAuthenticationError(AuthenticationError):
-    """Exception raised when login is rate-limited by the API."""
+    """Exception raised when login is rate-limited by API."""

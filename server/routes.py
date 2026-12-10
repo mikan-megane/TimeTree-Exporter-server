@@ -1,28 +1,27 @@
 """API routes for the TimeTree Exporter web server."""
 
 import logging
-from datetime import datetime
-from typing import List
 from urllib.parse import quote
-from fastapi import APIRouter, Response, Request, HTTPException, status
 
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from icalendar import Calendar
+
+from server import __version__
+from server.dependencies import CacheDep, CurrentUserDep
+from server.models import CalendarInfo
 from timetree_exporter.api.calendar import TimeTreeCalendar
 from timetree_exporter.event import TimeTreeEvent
 from timetree_exporter.formatter import ICalEventFormatter
-from server.models import CalendarInfo
-from server.dependencies import CurrentUserDep, CacheDep
-from server import __version__
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
 
-@router.get("/calendars", response_model=List[CalendarInfo])
+@router.get("/calendars", response_model=list[CalendarInfo])
 async def list_calendars(
     user: CurrentUserDep,
-) -> List[CalendarInfo]:
+) -> list[CalendarInfo]:
     """
     List all available calendars for the authenticated user.
 
@@ -129,7 +128,7 @@ async def get_ical_feed(
         if cached_data and "ical_bytes" in cached_data:
             logger.info("Cache HIT for calendar %s", calendar_info.name)
             # Encode filename for non-ASCII characters
-            safe_name = quote(calendar_info.name.encode('utf-8'))
+            safe_name = quote(calendar_info.name.encode("utf-8"))
             filename = f"filename*=UTF-8''{safe_name}.ics"
             return Response(
                 content=cached_data["ical_bytes"],
@@ -184,7 +183,7 @@ async def get_ical_feed(
         cache.set(cache_key, {"ical_bytes": ical_bytes})
 
         # Encode filename for non-ASCII characters
-        safe_name = quote(calendar_info.name.encode('utf-8'))
+        safe_name = quote(calendar_info.name.encode("utf-8"))
         filename = f"filename*=UTF-8''{safe_name}.ics"
 
         return Response(

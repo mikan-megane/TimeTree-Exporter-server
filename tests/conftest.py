@@ -1,10 +1,12 @@
 """Test configuration for pytest."""
 
 import json
-import os
 import tempfile
+from pathlib import Path
+
 import pytest
-from timetree_exporter.event import TimeTreeEventType, TimeTreeEventCategory
+
+from timetree_exporter.event import TimeTreeEventCategory, TimeTreeEventType
 
 
 @pytest.fixture
@@ -28,6 +30,7 @@ def normal_event_data():
         "alerts": [15, 60],  # 15 mins and 60 mins before event
         "recurrences": ["RRULE:FREQ=WEEKLY;COUNT=5"],
         "parent_id": "parent-uuid",
+        "recurring_uuid": None,
         "type": TimeTreeEventType.NORMAL,
         "category": TimeTreeEventCategory.NORMAL,
     }
@@ -54,6 +57,7 @@ def birthday_event_data():
         "alerts": [15 * 60],  # 15 hours before event
         "recurrences": ["RRULE:FREQ=YEARLY"],
         "parent_id": "",
+        "recurring_uuid": None,
         "type": TimeTreeEventType.BIRTHDAY,
         "category": TimeTreeEventCategory.NORMAL,
     }
@@ -80,8 +84,72 @@ def memo_event_data():
         "alerts": None,
         "recurrences": None,
         "parent_id": "",
+        "recurring_uuid": None,
         "type": TimeTreeEventType.NORMAL,
         "category": TimeTreeEventCategory.MEMO,
+    }
+
+
+@pytest.fixture
+def labeled_event_data():
+    """Fixture for event data with a label_id."""
+    return {
+        "uuid": "test-uuid-labeled",
+        "title": "測試有標籤活動",
+        "created_at": 1713110000000,
+        "updated_at": 1713110100000,
+        "note": "",
+        "location": "",
+        "location_lat": None,
+        "location_lon": None,
+        "url": "",
+        "start_at": 1713120000000,
+        "start_timezone": "Asia/Taipei",
+        "end_at": 1713123600000,
+        "end_timezone": "Asia/Taipei",
+        "all_day": False,
+        "alerts": None,
+        "recurrences": None,
+        "parent_id": "",
+        "recurring_uuid": None,
+        "type": TimeTreeEventType.NORMAL,
+        "category": TimeTreeEventCategory.NORMAL,
+        "label_id": 3,
+    }
+
+
+@pytest.fixture
+def relationship_label_event_data():
+    """Fixture for event data with label in relationships format."""
+    return {
+        "uuid": "test-uuid-rel-label",
+        "title": "測試關係標籤活動",
+        "created_at": 1713110000000,
+        "updated_at": 1713110100000,
+        "note": "",
+        "location": "",
+        "location_lat": None,
+        "location_lon": None,
+        "url": "",
+        "start_at": 1713120000000,
+        "start_timezone": "Asia/Taipei",
+        "end_at": 1713123600000,
+        "end_timezone": "Asia/Taipei",
+        "all_day": False,
+        "alerts": None,
+        "recurrences": None,
+        "parent_id": "",
+        "recurring_uuid": None,
+        "type": TimeTreeEventType.NORMAL,
+        "category": TimeTreeEventCategory.NORMAL,
+        "relationships": {
+            "label": {
+                "data": {
+                    "id": "12345,7",
+                    "type": "label",
+                }
+            }
+        },
     }
 
 
@@ -108,7 +176,7 @@ def temp_event_file():
     yield temp_file_path
 
     # 測試後清理
-    os.unlink(temp_file_path)
+    Path(temp_file_path).unlink()
 
 
 @pytest.fixture
@@ -134,7 +202,7 @@ def temp_public_event_file():
     yield temp_file_path
 
     # 測試後清理
-    os.unlink(temp_file_path)
+    Path(temp_file_path).unlink()
 
 
 @pytest.fixture
@@ -149,7 +217,7 @@ def temp_invalid_file():
     yield temp_file_path
 
     # 測試後清理
-    os.unlink(temp_file_path)
+    Path(temp_file_path).unlink()
 
 
 @pytest.fixture
@@ -158,9 +226,7 @@ def temp_directory():
     with tempfile.TemporaryDirectory() as temp_dir:
         # 在臨時目錄中創建一些文件
         for i in range(3):
-            with open(
-                os.path.join(temp_dir, f"file_{i}.txt"), "w", encoding="utf-8"
-            ) as f:
-                f.write(f"Content of file {i}")
+            file_path = Path(temp_dir) / f"file_{i}.txt"
+            file_path.write_text(f"Content of file {i}", encoding="utf-8")
 
         yield temp_dir

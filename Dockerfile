@@ -21,13 +21,6 @@ RUN pip install --no-cache-dir uv
 # Install existing dependencies from pyproject.toml
 RUN uv sync --frozen --no-dev
 
-# Install additional web server dependencies
-RUN uv pip install --no-cache-dir \
-    "fastapi>=0.115.0,<1.0.0" \
-    "uvicorn[standard]>=0.32.0,<1.0.0" \
-    "python-multipart>=0.0.9,<1.0.0" \
-    "portalocker>=2.10.0,<3.0.0"
-
 # Copy application code
 COPY timetree_exporter/ ./timetree_exporter/
 COPY server/ ./server/

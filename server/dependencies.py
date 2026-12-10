@@ -6,16 +6,16 @@ import os
 import threading
 import time
 from dataclasses import dataclass
-from typing import Annotated, Dict, List, Tuple
+from typing import Annotated
 from urllib.parse import unquote
 
 from fastapi import Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
-from timetree_exporter.api.auth import login, AuthenticationError
-from server.models import UserContext
 from server.cache import CacheManager
+from server.models import UserContext
+from timetree_exporter.api.auth import AuthenticationError, login
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ class _CachedAuth:
     session_id: str | None = None
 
 
-_session_cache: Dict[str, _CachedAuth] = {}
+_session_cache: dict[str, _CachedAuth] = {}
 _session_cache_lock = threading.Lock()
 
 
@@ -59,7 +59,7 @@ def get_cache() -> CacheManager:
     return _cache_manager
 
 
-def decode_url_credentials(email: str, password: str) -> Tuple[str, str]:
+def decode_url_credentials(email: str, password: str) -> tuple[str, str]:
     """
     Percent-decode credentials sent in the HTTP Basic auth header.
 
@@ -78,7 +78,7 @@ def _credential_key(email: str, password: str) -> str:
     return f"{email}:{digest}"
 
 
-def _credential_candidates(email: str, password: str) -> List[Tuple[str, str]]:
+def _credential_candidates(email: str, password: str) -> list[tuple[str, str]]:
     """
     Return credential pairs to try, most likely first.
 
@@ -129,9 +129,7 @@ def authenticate(email: str, password: str) -> UserContext:
             continue
 
         if attempt_email != email:
-            logger.info(
-                "Decoded percent-encoded credentials: %s -> %s", email, attempt_email
-            )
+            logger.info("Decoded percent-encoded credentials: %s -> %s", email, attempt_email)
 
         with _session_cache_lock:
             _session_cache[cache_key] = _CachedAuth(

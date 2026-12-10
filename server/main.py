@@ -2,20 +2,18 @@
 
 import logging
 from contextlib import asynccontextmanager
-from typing import Set
+
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from starlette.routing import Match
 
 from server import __version__
-from server.routes import router
 from server.cache import CacheManager
+from server.routes import router
 
 # Configure logging
 logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -80,8 +78,7 @@ async def caldav_method_middleware(request: Request, call_next):
             # Return 404 for CalDAV discovery (we're not a full CalDAV server)
             return Response(status_code=404)
 
-    response = await call_next(request)
-    return response
+    return await call_next(request)
 
 
 # Add GZip compression for iCal responses

@@ -1,6 +1,5 @@
 """Pydantic models for the TimeTree Exporter web server."""
 
-from typing import List, Optional
 from pydantic import BaseModel
 
 
@@ -22,7 +21,7 @@ class UserContext(BaseModel):
 
     email: str
     session_id: str
-    calendars: Optional[List[CalendarInfo]] = None
+    calendars: list[CalendarInfo] | None = None
 
 
 class HealthResponse(BaseModel):

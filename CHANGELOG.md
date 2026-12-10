@@ -1,5 +1,147 @@
 # Changelog
 
+## [0.9.0](https://github.com/eoleedi/TimeTree-Exporter/compare/v0.8.0...v0.9.0) (2026-08-29)
+
+
+### Features
+
+* export images from private event activities ([#210](https://github.com/eoleedi/TimeTree-Exporter/issues/210)) ([2c1f651](https://github.com/eoleedi/TimeTree-Exporter/commit/2c1f651e4920e9c0b69a785902bb2bece7589fc7))
+
+
+### Build System
+
+* **deps-dev:** bump pre-commit from 4.6.0 to 4.6.2 ([#208](https://github.com/eoleedi/TimeTree-Exporter/issues/208)) ([bcb408a](https://github.com/eoleedi/TimeTree-Exporter/commit/bcb408a402be470c05ae88f14ab256db8e411e73))
+* **deps-dev:** bump ruff from 0.15.20 to 0.16.4 ([#212](https://github.com/eoleedi/TimeTree-Exporter/issues/212)) ([072aafb](https://github.com/eoleedi/TimeTree-Exporter/commit/072aafb9977afbcdf94d13a51ecd5992bc58ea41))
+* **deps:** bump dawidd6/action-homebrew-bump-formula fom 7 to 8 ([421ebcc](https://github.com/eoleedi/TimeTree-Exporter/commit/421ebcc92c52c982b7b00aac0baae188a5507ed2))
+* **deps:** bump icalendar from 7.2.0 to 7.3.0 ([#211](https://github.com/eoleedi/TimeTree-Exporter/issues/211)) ([0b86b46](https://github.com/eoleedi/TimeTree-Exporter/commit/0b86b463e05335ce37a799830120652b2ed78938))
+* **deps:** bump tzdata from 2026.2 to 2026.3 ([#201](https://github.com/eoleedi/TimeTree-Exporter/issues/201)) ([e5903d2](https://github.com/eoleedi/TimeTree-Exporter/commit/e5903d20e999ee236ad75d2f5e568bfc1ec74a17))
+
+## [0.8.0](https://github.com/eoleedi/TimeTree-Exporter/compare/v0.7.2...v0.8.0) (2026-07-01)
+
+
+### Features
+
+* Export TimeTree Event Comments ([#188](https://github.com/eoleedi/TimeTree-Exporter/issues/188)) ([770eb13](https://github.com/eoleedi/TimeTree-Exporter/commit/770eb134eafb2b03afccd9ff1ecddb27916dc336))
+* support public calendar exports ([#187](https://github.com/eoleedi/TimeTree-Exporter/issues/187)) ([ae1e5e6](https://github.com/eoleedi/TimeTree-Exporter/commit/ae1e5e6ca387b10c7a266194ac0499f75b5f65ff))
+
+
+### Bug Fixes
+
+* use recurring uuid for related events ([4b9e1c2](https://github.com/eoleedi/TimeTree-Exporter/commit/4b9e1c21d4cd86fd2e4bdf926903e803761af475))
+
+
+### Documentation
+
+* add development guide link ([647e094](https://github.com/eoleedi/TimeTree-Exporter/commit/647e094f4bd31ed5c878a5242883e30793cebb88))
+* clarify private event mapping ([57bf0c8](https://github.com/eoleedi/TimeTree-Exporter/commit/57bf0c899475832eff04004b92d34a8aa3e01ff3))
+* show it's RFC 5545 compatible ([48fbc1a](https://github.com/eoleedi/TimeTree-Exporter/commit/48fbc1afbd7e15626c446c68fd763bdc60cf13b0))
+
+
+### Miscellaneous Chores
+
+* update dependencies ([8e60ca3](https://github.com/eoleedi/TimeTree-Exporter/commit/8e60ca3ec44b05e06abcca20e47fa072b1f31330))
+
+
+### Build System
+
+* align ruff target with python minimum ([9fa5fdd](https://github.com/eoleedi/TimeTree-Exporter/commit/9fa5fdde76f9e5fc9b143ca9629ed1084c0271cd))
+* **deps-dev:** bump pytest from 9.0.3 to 9.1.0 ([#192](https://github.com/eoleedi/TimeTree-Exporter/issues/192)) ([4562dff](https://github.com/eoleedi/TimeTree-Exporter/commit/4562dffe61bb441566f90930dfe71ad4408141fb))
+* **deps-dev:** bump pytest from 9.1.0 to 9.1.1 ([#196](https://github.com/eoleedi/TimeTree-Exporter/issues/196)) ([75bbd66](https://github.com/eoleedi/TimeTree-Exporter/commit/75bbd66bb4d07a30cd1c12dbddc229bc1f100a3f))
+* **deps-dev:** bump ruff from 0.15.14 to 0.15.15 ([#189](https://github.com/eoleedi/TimeTree-Exporter/issues/189)) ([73c4303](https://github.com/eoleedi/TimeTree-Exporter/commit/73c4303b227237ced2154bc73a833d92322fcf36))
+* **deps-dev:** bump ruff from 0.15.15 to 0.15.16 ([#190](https://github.com/eoleedi/TimeTree-Exporter/issues/190)) ([ff416f3](https://github.com/eoleedi/TimeTree-Exporter/commit/ff416f3ad237f4a21cab0c9283f22a372d35c7b6))
+* **deps-dev:** bump ruff from 0.15.16 to 0.15.17 ([#193](https://github.com/eoleedi/TimeTree-Exporter/issues/193)) ([fefb28f](https://github.com/eoleedi/TimeTree-Exporter/commit/fefb28fd5d3bc70813694772a966aacd7452dba2))
+* **deps-dev:** bump ruff from 0.15.17 to 0.15.19 ([#197](https://github.com/eoleedi/TimeTree-Exporter/issues/197)) ([e7baff1](https://github.com/eoleedi/TimeTree-Exporter/commit/e7baff129028ebaf7960dc8baed534c84201e442))
+* **deps-dev:** bump ruff from 0.15.19 to 0.15.20 ([#198](https://github.com/eoleedi/TimeTree-Exporter/issues/198)) ([0e0c9cf](https://github.com/eoleedi/TimeTree-Exporter/commit/0e0c9cfb6f7da1df8b3ba2892b7efa347548517d))
+* **deps:** bump actions/checkout from 6 to 7 ([#194](https://github.com/eoleedi/TimeTree-Exporter/issues/194)) ([2a22bd9](https://github.com/eoleedi/TimeTree-Exporter/commit/2a22bd9597e8707875ff621b4dffcefb3246c9fe))
+* **deps:** bump icalendar from 7.1.2 to 7.1.3 ([#191](https://github.com/eoleedi/TimeTree-Exporter/issues/191)) ([6fb7d21](https://github.com/eoleedi/TimeTree-Exporter/commit/6fb7d214e734d7888d5b8d55d34533b493fe2837))
+* **deps:** bump icalendar from 7.1.3 to 7.2.0 ([#195](https://github.com/eoleedi/TimeTree-Exporter/issues/195)) ([ce5630b](https://github.com/eoleedi/TimeTree-Exporter/commit/ce5630b8388426b208acaede104ff2824626f1aa))
+
+## [0.7.2](https://github.com/eoleedi/TimeTree-Exporter/compare/v0.7.1...v0.7.2) (2026-05-08)
+
+
+### Bug Fixes
+
+* bound exported timezone definitions ([bd743f4](https://github.com/eoleedi/TimeTree-Exporter/commit/bd743f4875a177d9ae624c2506a6b1f172b66329))
+* preserve final occurrence for date-only RRULE UNTIL ([#177](https://github.com/eoleedi/TimeTree-Exporter/issues/177)) ([62b27a0](https://github.com/eoleedi/TimeTree-Exporter/commit/62b27a06ae9ded5b640f6590ec0308bc93e1cdfd))
+* reduce color validation debug logging ([3905e85](https://github.com/eoleedi/TimeTree-Exporter/commit/3905e85e80a19128814fb8e0ac5831002dac6b51))
+
+
+### Documentation
+
+* remove outdated alarm limitation ([1fafd84](https://github.com/eoleedi/TimeTree-Exporter/commit/1fafd84072ab0d200117ef92337652ac9d9d8076))
+
+
+### Code Refactoring
+
+* add concise developer raw response diagnostics and development.md ([#178](https://github.com/eoleedi/TimeTree-Exporter/issues/178)) ([4246b17](https://github.com/eoleedi/TimeTree-Exporter/commit/4246b17470eacaa2de0dac0c68cd94d6e2f1a597))
+* exporter CLI modules ([#179](https://github.com/eoleedi/TimeTree-Exporter/issues/179)) ([d93ec98](https://github.com/eoleedi/TimeTree-Exporter/commit/d93ec9827a2d10b9c5b6956f91c614d588c8ce3d))
+
+## [0.7.1](https://github.com/eoleedi/TimeTree-Exporter/compare/v0.7.0...v0.7.1) (2026-05-06)
+
+
+### Bug Fixes
+
+* correct all-day multi-day event end dates ([23ea414](https://github.com/eoleedi/TimeTree-Exporter/commit/23ea41475e3a944aa0399ad99afec9bfd3f07b31))
+* handle unnamed labels when splitting exports ([cc823a2](https://github.com/eoleedi/TimeTree-Exporter/commit/cc823a25ee01c8a02b4df8b26e2bd56ea19cafa3))
+
+
+### Documentation
+
+* clarify label color limitations ([257c5aa](https://github.com/eoleedi/TimeTree-Exporter/commit/257c5aa7c8324cbe2136bdc29f3f83fa16b30488))
+
+
+### Build System
+
+* **deps-dev:** bump pre-commit from 4.5.1 to 4.6.0 ([5e336ac](https://github.com/eoleedi/TimeTree-Exporter/commit/5e336ac1b6724cfbdc8bb2d8d6838568c5033209))
+* **deps-dev:** bump pre-commit-hooks from v5.0.0 to v6.0.0 ([4ec6b33](https://github.com/eoleedi/TimeTree-Exporter/commit/4ec6b3390c540073ec5edf3e2886a98d8aa92a52))
+* **deps-dev:** bump pytest from 9.0.2 to 9.0.3 ([99df3f9](https://github.com/eoleedi/TimeTree-Exporter/commit/99df3f96a94506e50f560f60501fb542b24123cf))
+* **deps-dev:** bump ruff from 0.15.7 to 0.15.9 ([ff43230](https://github.com/eoleedi/TimeTree-Exporter/commit/ff432307b0e9569c6d22a311be52f7f3291d4fb2))
+* **deps-dev:** bump ruff from 0.15.9 to 0.15.12 ([d01a14e](https://github.com/eoleedi/TimeTree-Exporter/commit/d01a14eb78fa576dbbf5ba71f200cd568386d4f4))
+* **deps:** bump googleapis/release-please-action from 4 to 5 ([db7b519](https://github.com/eoleedi/TimeTree-Exporter/commit/db7b5198683b1cdc6e96708513a58f38f979933d))
+* **deps:** bump icalendar from 7.0.3 to 7.1.0 ([ed2d28b](https://github.com/eoleedi/TimeTree-Exporter/commit/ed2d28bfbf51895ecf6f70217939165eb22c57d1))
+* **deps:** bump requests from 2.32.5 to 2.33.1 ([be808e9](https://github.com/eoleedi/TimeTree-Exporter/commit/be808e9b4e82e82729d7e2aab75c4ec4420245da))
+* **deps:** bump tzdata from 2025.3 to 2026.1 ([7c86656](https://github.com/eoleedi/TimeTree-Exporter/commit/7c86656106d46a46c6e050462210d79e55673c88))
+* **deps:** bump tzdata from 2026.1 to 2026.2 ([1b0fbee](https://github.com/eoleedi/TimeTree-Exporter/commit/1b0fbee875dbbff2083851e2d16cfc1ecd2036a8))
+* **deps:** update uv lock ([36cb1a6](https://github.com/eoleedi/TimeTree-Exporter/commit/36cb1a6b6accf380a83561ae56bed13e3abb36bf))
+
+## [0.7.0](https://github.com/eoleedi/TimeTree-Exporter/compare/v0.6.3...v0.7.0) (2026-03-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* drop python 3.9 support as it reaches EOL ([#147](https://github.com/eoleedi/TimeTree-Exporter/issues/147))
+
+### Features
+
+* more transparent auth error type ([34d42e7](https://github.com/eoleedi/TimeTree-Exporter/commit/34d42e767bc2ffd0cef2fc28e81075849d3ccf71))
+* support label's color ([#158](https://github.com/eoleedi/TimeTree-Exporter/issues/158)) ([847c3ad](https://github.com/eoleedi/TimeTree-Exporter/commit/847c3ad2e6f184dc483b7c56abc291924647a968))
+* support labels ([#146](https://github.com/eoleedi/TimeTree-Exporter/issues/146)) ([ee6af78](https://github.com/eoleedi/TimeTree-Exporter/commit/ee6af78cdd283d669fea430688cb53685a62c100))
+
+
+### Bug Fixes
+
+* incorrect testing format ([78d6641](https://github.com/eoleedi/TimeTree-Exporter/commit/78d6641242fa7a337c0401de55c2f786f2f28e45))
+* keep the original path parent in output path ([d3df6cc](https://github.com/eoleedi/TimeTree-Exporter/commit/d3df6cc4a6e3fa7fae192da81bf7c38386843fc3))
+* unknown bug when google calendar process long timezone blocks ([cdbf416](https://github.com/eoleedi/TimeTree-Exporter/commit/cdbf416e181c0afec3e706ecafdf5307d081c48d))
+
+
+### Documentation
+
+* mark label ID as done ([dbc7578](https://github.com/eoleedi/TimeTree-Exporter/commit/dbc7578bd7d4c38e112a942ec7d210d052db3346))
+* update README.md ([1f7e207](https://github.com/eoleedi/TimeTree-Exporter/commit/1f7e20749d529d8abe137ec2228c49f57b2efc26))
+* update README.md ([360cfec](https://github.com/eoleedi/TimeTree-Exporter/commit/360cfecfe7520f03a9119e255b8cfbd85ffa6be6))
+* use note notation ([70f97a0](https://github.com/eoleedi/TimeTree-Exporter/commit/70f97a00a6b6789583633b5ac3b4e7899d366aba))
+
+
+### Build System
+
+* **deps-dev:** bump black in the uv group across 1 directory ([#149](https://github.com/eoleedi/TimeTree-Exporter/issues/149)) ([caf2beb](https://github.com/eoleedi/TimeTree-Exporter/commit/caf2beb9cce609aa64c7c0b2d7bc6a7c5d7a7e6d))
+* **deps-dev:** bump pre-commit from 4.5.0 to 4.5.1 ([#150](https://github.com/eoleedi/TimeTree-Exporter/issues/150)) ([598feb1](https://github.com/eoleedi/TimeTree-Exporter/commit/598feb146c1f7c716dccdb5d6680ac5c5b550a31))
+* **deps-dev:** bump pylint from 3.3.9 to 4.0.5 ([#153](https://github.com/eoleedi/TimeTree-Exporter/issues/153)) ([1b5a3d3](https://github.com/eoleedi/TimeTree-Exporter/commit/1b5a3d3df42632be730a6b972cc7b7cd786dc689))
+* **deps-dev:** bump pytest from 8.4.2 to 9.0.2 ([#151](https://github.com/eoleedi/TimeTree-Exporter/issues/151)) ([ce6573f](https://github.com/eoleedi/TimeTree-Exporter/commit/ce6573fb3383bcc980149a3874da16aa9d050028))
+* **deps:** bump icalendar from 6.3.2 to 7.0.3 ([#152](https://github.com/eoleedi/TimeTree-Exporter/issues/152)) ([5739ea1](https://github.com/eoleedi/TimeTree-Exporter/commit/5739ea1cec20d9d5d7138cc7e75c77e456279028))
+* drop python 3.9 support as it reaches EOL ([#147](https://github.com/eoleedi/TimeTree-Exporter/issues/147)) ([793888c](https://github.com/eoleedi/TimeTree-Exporter/commit/793888c903d3c4d99ae002cf8cccf0cd7edf4e72))
+
 ## [0.6.3](https://github.com/eoleedi/TimeTree-Exporter/compare/v0.6.2...v0.6.3) (2026-02-16)
 
 

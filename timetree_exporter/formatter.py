@@ -4,18 +4,19 @@ for formatting TimeTree events into iCalendar format.
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
-from icalendar import Event, vRecur, vDate, vDatetime, vGeo, Alarm
-from icalendar.prop import vDDDLists
+
+from icalendar import Alarm, Event, vDate, vDatetime, vGeo, vRecur
 from icalendar.parser import Contentline
+from icalendar.prop import vDDDLists
+
 from timetree_exporter.event import (
     TimeTreeEvent,
-    TimeTreeEventType,
     TimeTreeEventCategory,
+    TimeTreeEventType,
 )
 from timetree_exporter.utils import convert_timestamp_to_datetime
-
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +26,51 @@ class ICalEventFormatter:
     Class for formatting TimeTree events into iCalendar format.
     """
 
-    def __init__(self, time_tree_event: TimeTreeEvent):
+    def __init__(
+        self,
+        time_tree_event: TimeTreeEvent,
+        label_name: str = None,
+        color: str = None,
+        category_names: list = None,
+    ):
         self.time_tree_event = time_tree_event
+        self.label_name = label_name
+        self._color = color
+        self.category_names = category_names or []
+
+    @property
+    def color(self):
+        """Return the validated color value."""
+        if self._color is None:
+            return None
+        if self._is_valid_hex_color(self._color):
+            return self._color
+        logger.warning("Invalid color format: %s. Expected hex color (e.g., #RRGGBB)", self._color)
+        return None
+
+    @staticmethod
+    def _is_valid_hex_color(color: str) -> bool:
+        """Validate hex color format."""
+        if not isinstance(color, str):
+            return False
+        color = color.strip()
+        # Check for hex color format: #RRGGBB or #RRGGBBAA
+        if color.startswith("#") and len(color) in (7, 9):
+            try:
+                int(color[1:], 16)
+                return True
+            except ValueError:
+                return False
+        return False
+
+    @property
+    def categories(self):
+        """Return label and public hashtag names as CATEGORIES."""
+        categories = []
+        if self.label_name:
+            categories.append(self.label_name)
+        categories.extend(self.category_names)
+        return categories or None
 
     @property
     def uid(self):
@@ -42,18 +86,14 @@ class ICalEventFormatter:
     def created(self):
         """Return the creation time of the event."""
         return vDatetime(
-            convert_timestamp_to_datetime(
-                self.time_tree_event.created_at / 1000, ZoneInfo("UTC")
-            )
+            convert_timestamp_to_datetime(self.time_tree_event.created_at / 1000, ZoneInfo("UTC"))
         )
 
     @property
     def last_modified(self):
         """Return the last modification time of the event."""
         return vDatetime(
-            convert_timestamp_to_datetime(
-                self.time_tree_event.updated_at / 1000, ZoneInfo("UTC")
-            )
+            convert_timestamp_to_datetime(self.time_tree_event.updated_at / 1000, ZoneInfo("UTC"))
         )
 
     @property
@@ -62,25 +102,26 @@ class ICalEventFormatter:
         return self.time_tree_event.note if self.time_tree_event.note != "" else None
 
     @property
+    def comments(self):
+        """Return event comments."""
+        return self.time_tree_event.comments or []
+
+    @property
     def location(self):
         """Return the location of the event."""
-        return (
-            self.time_tree_event.location
-            if self.time_tree_event.location != ""
-            else None
-        )
+        return self.time_tree_event.location if self.time_tree_event.location != "" else None
+
+    @property
+    def location_altrep(self):
+        """Return an alternate representation URI for the location."""
+        return getattr(self.time_tree_event, "location_url", None)
 
     @property
     def geo(self):
         """Return the geolocation of the event."""
-        if (
-            self.time_tree_event.location_lat is None
-            or self.time_tree_event.location_lon is None
-        ):
+        if self.time_tree_event.location_lat is None or self.time_tree_event.location_lon is None:
             return None
-        return vGeo(
-            (self.time_tree_event.location_lat, self.time_tree_event.location_lon)
-        )
+        return vGeo((self.time_tree_event.location_lat, self.time_tree_event.location_lon))
 
     @property
     def url(self):
@@ -88,9 +129,24 @@ class ICalEventFormatter:
         return self.time_tree_event.url if self.time_tree_event.url != "" else None
 
     @property
+    def source(self):
+        """Return the source URL of the event."""
+        return getattr(self.time_tree_event, "source_url", None)
+
+    @property
+    def images(self):
+        """Return image URLs for the event."""
+        return getattr(self.time_tree_event, "image_urls", None) or []
+
+    @property
+    def thumbnail_images(self):
+        """Return thumbnail image URLs for the event."""
+        return getattr(self.time_tree_event, "thumbnail_image_urls", None) or []
+
+    @property
     def related_to(self):
-        """Return the parent ID of the event."""
-        return self.time_tree_event.parent_id
+        """Return the related event UID."""
+        return self.time_tree_event.recurring_uuid or self.time_tree_event.parent_id
 
     def get_datetime(self, is_start_time):
         """Return the start or end time of the event."""
@@ -102,12 +158,14 @@ class ICalEventFormatter:
             timezone = self.time_tree_event.end_timezone
 
         if self.time_tree_event.all_day:
-            return vDate(
-                convert_timestamp_to_datetime(
-                    time / 1000,
-                    ZoneInfo(timezone),
-                )
+            datetime_value = convert_timestamp_to_datetime(
+                time / 1000,
+                ZoneInfo(timezone),
             )
+            if not is_start_time:
+                # RFC 5545 all-day DTEND is exclusive.
+                datetime_value += timedelta(days=1)
+            return vDate(datetime_value)
         return vDatetime(
             convert_timestamp_to_datetime(
                 time / 1000,
@@ -148,7 +206,24 @@ class ICalEventFormatter:
             contentline = Contentline(recurrence)
             name, parameters, value = contentline.parts()
             if name.lower() == "rrule":
-                event.add(name, vRecur.from_ical(value), parameters)
+                recurrence_rule = vRecur.from_ical(value)
+                until = recurrence_rule.get("UNTIL")
+                if "COUNT" in recurrence_rule and until:
+                    logger.error("RRULE must not include both COUNT and UNTIL: %s", recurrence)
+                    raise ValueError("RRULE must not include both COUNT and UNTIL")
+                if (
+                    until
+                    and not self.time_tree_event.all_day
+                    and isinstance(until[0], date)
+                    and not isinstance(until[0], datetime)
+                ):
+                    local_until = datetime.combine(
+                        until[0],
+                        time(23, 59, 59),
+                        ZoneInfo(self.time_tree_event.start_timezone),
+                    )
+                    recurrence_rule["UNTIL"] = [local_until.astimezone(ZoneInfo("UTC"))]
+                event.add(name, recurrence_rule, parameters)
             elif name.lower() == "exdate" or name.lower() == "rdate":
                 event.add(name, vDDDLists.from_ical(value), parameters)
             else:
@@ -200,15 +275,28 @@ class ICalEventFormatter:
         event.add("dtend", self.dtend)
 
         if self.location:
-            event.add("location", self.location)
+            params = {"ALTREP": self.location_altrep} if self.location_altrep else {}
+            event.add("location", self.location, parameters=params)
         if self.geo:
             event.add("geo", self.geo)
         if self.url:
             event.add("url", self.url)
+        if self.source:
+            event.add("source", self.source, parameters={"VALUE": "URI"})
+        for image_url in self.images:
+            event.add("image", image_url, parameters={"VALUE": "URI", "DISPLAY": "FULLSIZE"})
+        for image_url in self.thumbnail_images:
+            event.add("image", image_url, parameters={"VALUE": "URI", "DISPLAY": "THUMBNAIL"})
         if self.description:
             event.add("description", self.description)
+        for comment in self.comments:
+            event.add("comment", comment)
         if self.related_to:
             event.add("related-to", self.related_to)
+        if self.categories:
+            event.add("categories", self.categories)
+        if self.color:
+            event.add("color", self.color)
 
         for alarm in self.alarms:
             event.add_component(alarm)

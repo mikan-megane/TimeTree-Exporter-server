@@ -1,12 +1,13 @@
 """File-based cache manager for TimeTree calendar data."""
 
-import os
-import pickle
+import contextlib
 import logging
+import pickle
 import time
-import portalocker
-from typing import Optional, Dict, Any
 from pathlib import Path
+from typing import Any
+
+import portalocker
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ class CacheManager:
         safe_key = key.replace("/", "_").replace(":", "_")
         return self.cache_dir / f"{safe_key}.cache"
 
-    def get(self, key: str) -> Optional[Dict[str, Any]]:
+    def get(self, key: str) -> dict[str, Any] | None:
         """
         Get cached data by key.
 
@@ -66,16 +67,14 @@ class CacheManager:
         except (pickle.PickleError, EOFError) as e:
             logger.warning("Cache file corrupted for key=%s: %s", key, e)
             # Remove corrupted cache file
-            try:
+            with contextlib.suppress(OSError):
                 cache_path.unlink()
-            except OSError:
-                pass
             return None
         except portalocker.LockTimeout:
             logger.warning("Cache lock timeout for key=%s", key)
             return None
 
-    def set(self, key: str, data: Dict[str, Any], ttl: int = DEFAULT_TTL) -> None:
+    def set(self, key: str, data: dict[str, Any], ttl: int = DEFAULT_TTL) -> None:
         """
         Set cached data with TTL.
 
@@ -132,13 +131,13 @@ class CacheManager:
         except (pickle.PickleError, EOFError, portalocker.LockTimeout):
             return True
 
-    def _is_expired(self, data: Dict[str, Any]) -> bool:
+    def _is_expired(self, data: dict[str, Any]) -> bool:
         """Check if cache data is expired based on timestamp."""
         timestamp = data.get("timestamp", 0)
         ttl = data.get("ttl", DEFAULT_TTL)
         return (time.time() - timestamp) > ttl
 
-    def clear(self, key: Optional[str] = None) -> None:
+    def clear(self, key: str | None = None) -> None:
         """
         Clear cache.
 

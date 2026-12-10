@@ -1,6 +1,6 @@
 [project]
 name = "timetree-exporter"
-version = "0.6.3"
+version = "0.9.0"
 description = "A Tool for Exporting TimeTree Calendar and Convert to iCal format(.ics)"
 authors = [{ name = "Fong-Chun Tsai", email = "eoleedimin@gmail.com" }]
 license = "MIT"
@@ -10,7 +10,6 @@ keywords = ["timetree", "exporter", "icalendar", "ics"]
 classifiers = [
     # Supported Python versions
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -21,13 +20,17 @@ classifiers = [
     # OS
     "Operating System :: OS Independent",
 ]
-requires-python = "<4.0,>=3.9"
+requires-python = "<4.0,>=3.10"
 dynamic = []
 dependencies = [
-    "icalendar<7.0.0,>=6.1.0",
-    "tzdata<2026.0,>=2024.2",
+    "icalendar>=6.1.0,<8.0.0",
+    "tzdata>=2024.2,<2027.0",
     "requests<3.0.0,>=2.32.5",
     "pwinput-eoleedi>=1.0.3.post1,<2.0.0.0 ; python_full_version < '3.14'",
+    # Web server (iCal feed)
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.32.0,<1.0.0",
+    "portalocker>=2.10.0,<3.0.0",
 ]
 
 [project.urls]
@@ -55,15 +58,36 @@ testpaths = ["tests"]
 python_files = "test_*.py"
 python_functions = "test_*"
 
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+    "PIE", # flake8-pie
+    "RET", # flake8-return
+    "PTH", # flake8-use-pathlib
+]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
 [dependency-groups]
 dev = [
-    "pylint<4.0.0,>=3.3.9",
+
     "pre-commit<5.0.0,>=4.3.0",
-    "black<26.0,>=24.10",
-    "pytest<9.0.0,>=8.4.2",
+    "pytest>=8.4.2,<10.0.0",
     "pytest-cov<8,>=5",
-    # Web server dependencies (installed separately in the Docker image)
-    "fastapi>=0.115.0,<1.0.0",
-    "uvicorn[standard]>=0.32.0,<1.0.0",
-    "portalocker>=2.10.0,<3.0.0",
+    "ruff>=0.15.1",
 ]
