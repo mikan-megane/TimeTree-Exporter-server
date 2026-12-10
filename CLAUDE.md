@@ -22,7 +22,7 @@ Docker化されたTimeTree iCalフィードサーバー。iOSやThunderbirdな�
 - `server/models.py` - Pydanticモデル
 
 ### Dockerファイル
-- `Dockerfile` - コンテナ定義（追加依存関係をインラインでインストール）
+- `Dockerfile` - コンテナ定義（Web依存は `pyproject.toml` の `dependencies` に入れて `uv sync --frozen` で導入。`uv run` と lock が食い違うと typing_extensions が降格して anyio が壊れるため、事後の `uv pip install` はしない）
 - `docker-compose.yml` - ポート8087、キャッシュボリューム設定
 - `.dockerignore` - README.mdを含めるよう調整
 
