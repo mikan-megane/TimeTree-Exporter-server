@@ -5,7 +5,6 @@ import logging
 import os
 import threading
 import time
-from dataclasses import dataclass
 from typing import Annotated
 from urllib.parse import unquote
 
@@ -15,15 +14,13 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 from server.cache import CacheManager
 from server.models import UserContext
+from server.session_store import SessionStore
 from timetree_exporter.api.auth import AuthenticationError, login
 
 logger = logging.getLogger(__name__)
 
 # HTTP Basic Auth security scheme
 security = HTTPBasic()
-
-# Seconds a successful login is reused before calling the sign-in API again.
-SESSION_TTL = int(os.environ.get("TIMETREE_SESSION_TTL", "1800"))
 
 # Seconds a failed login is remembered, so clients that retry every minute
 # do not hammer the TimeTree API (which starts answering `code=-403`).
@@ -32,18 +29,12 @@ FAILED_LOGIN_TTL = int(os.environ.get("TIMETREE_FAILED_LOGIN_TTL", "60"))
 # Global cache manager instance
 _cache_manager: CacheManager | None = None
 
+# Global session store instance
+_session_store: SessionStore | None = None
 
-@dataclass
-class _CachedAuth:
-    """Result of a login attempt, cached by credential pair."""
-
-    expires_at: float
-    email: str | None = None
-    session_id: str | None = None
-
-
-_session_cache: dict[str, _CachedAuth] = {}
-_session_cache_lock = threading.Lock()
+# Failed login attempts, only kept in memory for a short while.
+_failed_logins: dict[str, float] = {}
+_failed_login_lock = threading.Lock()
 
 
 def get_cache() -> CacheManager:
@@ -59,6 +50,14 @@ def get_cache() -> CacheManager:
     return _cache_manager
 
 
+def get_session_store() -> SessionStore:
+    """Get the global persistent session store."""
+    global _session_store
+    if _session_store is None:
+        _session_store = SessionStore()
+    return _session_store
+
+
 def decode_url_credentials(email: str, password: str) -> tuple[str, str]:
     """
     Percent-decode credentials sent in the HTTP Basic auth header.
@@ -70,12 +69,6 @@ def decode_url_credentials(email: str, password: str) -> tuple[str, str]:
     ``code=-403``. Values without ``%`` are returned unchanged.
     """
     return unquote(email), unquote(password)
-
-
-def _credential_key(email: str, password: str) -> str:
-    """Build a cache key for a credential pair (password is hashed)."""
-    digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
-    return f"{email}:{digest}"
 
 
 def _credential_candidates(email: str, password: str) -> list[tuple[str, str]]:
@@ -94,61 +87,74 @@ def _credential_candidates(email: str, password: str) -> list[tuple[str, str]]:
     return [(email, password), (decoded_email, decoded_password)]
 
 
+def _login_failure_key(email: str, password: str) -> str:
+    digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    return f"{email}:{digest}"
+
+
+def _recent_failure(email: str, password: str) -> bool:
+    key = _login_failure_key(email, password)
+    with _failed_login_lock:
+        expires_at = _failed_logins.get(key)
+        if expires_at is None:
+            return False
+        if expires_at <= time.time():
+            _failed_logins.pop(key, None)
+            return False
+        return True
+
+
+def _remember_failure(email: str, password: str) -> None:
+    with _failed_login_lock:
+        _failed_logins[_login_failure_key(email, password)] = time.time() + FAILED_LOGIN_TTL
+
+
 def authenticate(email: str, password: str) -> UserContext:
     """
-    Log in to TimeTree and return the authenticated user context.
+    Return a TimeTree session for the account.
 
-    Successful sessions are cached for ``TIMETREE_SESSION_TTL`` seconds and
-    failed attempts for ``TIMETREE_FAILED_LOGIN_TTL`` seconds.
+    The stored session is reused while the submitted password matches the
+    stored hash; TimeTree is only asked to sign in again when the password
+    changed, the session is unknown, or it exceeded its max age.
 
     Raises:
-        AuthenticationError: If every credential variant is rejected
+        AuthenticationError: If the credential variants are rejected
     """
-    cache_key = _credential_key(email, password)
-    now = time.time()
-
-    with _session_cache_lock:
-        cached = _session_cache.get(cache_key)
-
-    if cached is not None and cached.expires_at > now:
-        if cached.session_id is None:
-            raise AuthenticationError("Login failed (recent attempt cached)")
-        return UserContext(email=cached.email or email, session_id=cached.session_id)
-
-    last_error: AuthenticationError | None = None
+    store = get_session_store()
 
     for attempt_email, attempt_password in _credential_candidates(email, password):
+        record = store.get(attempt_email)
+        if record is not None:
+            if not store.verify(record, attempt_password):
+                logger.info("Password changed for %s, signing in again", attempt_email)
+            elif record.get("session_id") and store.is_fresh(record):
+                logger.debug("Reusing stored session for %s", attempt_email)
+                return UserContext(
+                    email=attempt_email,
+                    session_id=record["session_id"],
+                    password=attempt_password,
+                )
+
+        if _recent_failure(attempt_email, attempt_password):
+            continue
+
         try:
             session_id = login(attempt_email, attempt_password)
-        except AuthenticationError as exc:
-            last_error = exc
+        except AuthenticationError:
+            _remember_failure(attempt_email, attempt_password)
             continue
 
         if session_id is None:
-            last_error = AuthenticationError("Login returned no session")
+            _remember_failure(attempt_email, attempt_password)
             continue
 
         if attempt_email != email:
             logger.info("Decoded percent-encoded credentials: %s -> %s", email, attempt_email)
 
-        with _session_cache_lock:
-            _session_cache[cache_key] = _CachedAuth(
-                expires_at=now + SESSION_TTL,
-                email=attempt_email,
-                session_id=session_id,
-            )
-        return UserContext(email=attempt_email, session_id=session_id)
+        store.save(attempt_email, attempt_password, session_id)
+        return UserContext(email=attempt_email, session_id=session_id, password=attempt_password)
 
-    with _session_cache_lock:
-        _session_cache[cache_key] = _CachedAuth(expires_at=now + FAILED_LOGIN_TTL)
-
-    raise last_error or AuthenticationError("Login failed")
-
-
-def clear_session_cache() -> None:
-    """Drop all cached login sessions (used by tests and admin restarts)."""
-    with _session_cache_lock:
-        _session_cache.clear()
+    raise AuthenticationError("Login failed")
 
 
 async def get_current_user(
@@ -173,7 +179,7 @@ async def get_current_user(
 
     try:
         user = await run_in_threadpool(authenticate, email, password)
-        logger.info("User authenticated successfully: %s", user.email)
+        logger.info("User authenticated: %s", user.email)
         return user
 
     except AuthenticationError as e:

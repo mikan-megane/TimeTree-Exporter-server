@@ -1,6 +1,6 @@
 """Pydantic models for the TimeTree Exporter web server."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CalendarInfo(BaseModel):
@@ -10,10 +10,7 @@ class CalendarInfo(BaseModel):
     name: str
     code: str
 
-    class Config:
-        """Pydantic config."""
-
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UserContext(BaseModel):
@@ -21,6 +18,8 @@ class UserContext(BaseModel):
 
     email: str
     session_id: str
+    # Kept in memory only, so the session can be renewed within a request.
+    password: str = Field(default="", exclude=True, repr=False)
     calendars: list[CalendarInfo] | None = None
 
 

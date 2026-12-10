@@ -19,6 +19,7 @@ Docker化されたTimeTree iCalフィードサーバー。iOSやThunderbirdな�
 - `server/routes.py` - APIエンドポイント（iCalフィード配信）
 - `server/dependencies.py` - HTTP Basic認証
 - `server/cache.py` - ファイルベースキャッシュ管理
+- `server/session_store.py` - アカウントごとの永続セッション（パスワードハッシュ付き）管理
 - `server/models.py` - Pydanticモデル
 
 ### Dockerファイル
@@ -90,8 +91,16 @@ docker compose build
 - URLに認証情報を埋め込むクライアント（Appleカレンダー等）は `user%40example.com` のように
   percent-encode されたユーザー名を送るため、`decode_url_credentials()` でデコードしてから
   ログインする（そのまま送るとTimeTreeが `code=-403` を返す）
-- ログイン結果はプロセス内キャッシュ（`TIMETREE_SESSION_TTL`、既定1800秒）、
-  失敗も短時間キャッシュ（`TIMETREE_FAILED_LOGIN_TTL`、既定60秒）してAPI連打を防ぐ
+- ログイン結果はディスクに永続化する（`server/session_store.py`、
+  `{TIMETREE_CACHE_DIR}/sessions.json`、Dockerボリューム上）。TimeTreeはサインインのたびに
+  「新しい場所からログイン」メールを送るため、**毎回ログインしない**ことが重要
+  - アカウント（メールアドレス）ごとに `session_id` と**パスワードのPBKDF2ハッシュ+ソルト**
+    だけを保存し、平文パスワードは保存しない
+  - リクエストのパスワードのハッシュが保存値と一致すれば `session_id` を再利用
+  - 不一致（パスワード変更）・セッション失効・`TIMETREE_SESSION_MAX_AGE`（既定30日）超過の
+    ときだけ再ログインし、成功したらハッシュと `session_id` を更新
+  - セッション失効はAPIの401/403で検知し、`invalidate()` → 再ログイン → 同じ操作を1回だけ再試行
+  - 失敗ログインは短時間キャッシュ（`TIMETREE_FAILED_LOGIN_TTL`、既定60秒）してAPI連打を防ぐ
 
 ### キャッシュ
 - ファイルベース（`/tmp/timetree_cache`）

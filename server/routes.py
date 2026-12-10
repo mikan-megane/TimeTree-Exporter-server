@@ -5,10 +5,12 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from icalendar import Calendar
+from requests.exceptions import HTTPError
 
 from server import __version__
-from server.dependencies import CacheDep, CurrentUserDep
+from server.dependencies import CacheDep, CurrentUserDep, authenticate, get_session_store
 from server.models import CalendarInfo
+from timetree_exporter.api.auth import AuthenticationError
 from timetree_exporter.api.calendar import TimeTreeCalendar
 from timetree_exporter.event import TimeTreeEvent
 from timetree_exporter.formatter import ICalEventFormatter
@@ -16,6 +18,39 @@ from timetree_exporter.formatter import ICalEventFormatter
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _is_session_error(exc: HTTPError) -> bool:
+    """Check whether an API error looks like an expired session."""
+    response = getattr(exc, "response", None)
+    return response is not None and response.status_code in (401, 403)
+
+
+def _call_with_session(user, operation):
+    """
+    Run an API operation, renewing the session once if TimeTree rejects it.
+
+    TimeTree may invalidate a stored session at any time. When that happens the
+    session is dropped and the account is signed in again with the password
+    that came with the current request.
+    """
+    try:
+        return operation(TimeTreeCalendar(user.session_id))
+    except HTTPError as exc:
+        if not _is_session_error(exc):
+            raise
+        logger.info("TimeTree session expired for %s, signing in again", user.email)
+        get_session_store().invalidate(user.email)
+        try:
+            refreshed = authenticate(user.email, user.password)
+        except AuthenticationError as auth_exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication failed: Invalid credentials",
+                headers={"WWW-Authenticate": 'Basic realm="TimeTree Exporter"'},
+            ) from auth_exc
+        user.session_id = refreshed.session_id
+        return operation(TimeTreeCalendar(user.session_id))
 
 
 @router.get("/calendars", response_model=list[CalendarInfo])
@@ -27,9 +62,8 @@ async def list_calendars(
 
     Returns a list of calendars with their IDs, names, and codes.
     """
-    calendar_api = TimeTreeCalendar(user.session_id)
     try:
-        metadatas = calendar_api.get_metadata()
+        metadatas = _call_with_session(user, lambda api: api.get_metadata())
         calendars = [
             CalendarInfo(
                 id=m["id"],
@@ -41,6 +75,8 @@ async def list_calendars(
         ]
         logger.info("Found %d active calendars for user %s", len(calendars), user.email)
         return calendars
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error("Failed to get calendars for user %s: %s", user.email, e)
         raise HTTPException(
@@ -49,13 +85,12 @@ async def list_calendars(
         ) from e
 
 
-def _resolve_calendar(user, calendar_api: TimeTreeCalendar, id_or_code: str) -> CalendarInfo:
+def _resolve_calendar(metadatas, id_or_code: str) -> CalendarInfo:
     """
     Resolve calendar ID or code to CalendarInfo.
 
     Args:
-        user: User context
-        calendar_api: TimeTreeCalendar API instance
+        metadatas: Calendar metadata list from the TimeTree API
         id_or_code: Calendar ID (as int) or code (as string)
 
     Returns:
@@ -64,7 +99,6 @@ def _resolve_calendar(user, calendar_api: TimeTreeCalendar, id_or_code: str) -> 
     Raises:
         HTTPException: If calendar not found
     """
-    metadatas = calendar_api.get_metadata()
 
     # Try to parse as integer (calendar ID)
     try:
@@ -116,10 +150,9 @@ async def get_ical_feed(
     Returns:
         iCal formatted response
     """
-    calendar_api = TimeTreeCalendar(user.session_id)
-
     # Resolve calendar
-    calendar_info = _resolve_calendar(user, calendar_api, id_or_code)
+    metadatas = _call_with_session(user, lambda api: api.get_metadata())
+    calendar_info = _resolve_calendar(metadatas, id_or_code)
     cache_key = f"{user.email}:{calendar_info.id}"
 
     # Check cache
@@ -143,7 +176,9 @@ async def get_ical_feed(
     logger.info("Cache MISS for calendar %s, fetching from TimeTree API", calendar_info.name)
 
     try:
-        events_data = calendar_api.get_events(calendar_info.id, calendar_info.name)
+        events_data = _call_with_session(
+            user, lambda api: api.get_events(calendar_info.id, calendar_info.name)
+        )
 
         # Generate iCal
         cal = Calendar()
@@ -195,6 +230,8 @@ async def get_ical_feed(
             },
         )
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error("Failed to generate iCal for calendar %s: %s", calendar_info.name, e)
         raise HTTPException(

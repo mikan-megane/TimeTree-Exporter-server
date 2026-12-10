@@ -82,7 +82,7 @@ class TimeTreeCalendar:
         )
         if response.status_code != 200:
             logger.error(response.text)
-            raise HTTPError("Failed to get calendar metadata")
+            raise HTTPError("Failed to get calendar metadata", response=response)
         r_json = response.json()
         self._record_raw_response("calendars", r_json)
         return r_json["calendars"]
@@ -378,6 +378,7 @@ class TimeTreeCalendar:
             else:
                 logger.error("Failed to get events of the calendar")
             logger.error(response.text)
+            raise HTTPError("Failed to get events of the calendar", response=response)
 
         r_json = response.json()
         self._record_raw_response(f"calendar_{calendar_id}/events_sync", r_json)
