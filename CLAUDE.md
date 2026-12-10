@@ -81,6 +81,17 @@ docker compose build
 - FastAPIの `HTTPBasic` セキュリティスキーム使用
 - TimeTree APIの `login()` 関数で認証
 - WWW-Authenticateヘッダーにrealm設定
+- **TimeTreeは2026-12-10頃からログインにCSRFトークンを要求**。`GET /signin` で
+  `_session_id` Cookie と `<meta name="csrf-token">` を取得し、`PUT /api/v1/auth/email/signin`
+  に `X-CSRF-Token` と Cookie を付けて送る（無いと `code=-431` / `code=-403`）。
+  セッションIDは応答の `_session_id` Cookie（無ければ本文の `session_key`）
+- iOSアプリは `https://api.timetreeapp.com/v1/auth/email/signin` + iOS UA という別経路
+  （CSRF不要、セッションは本文の `session_key`）
+- URLに認証情報を埋め込むクライアント（Appleカレンダー等）は `user%40example.com` のように
+  percent-encode されたユーザー名を送るため、`decode_url_credentials()` でデコードしてから
+  ログインする（そのまま送るとTimeTreeが `code=-403` を返す）
+- ログイン結果はプロセス内キャッシュ（`TIMETREE_SESSION_TTL`、既定1800秒）、
+  失敗も短時間キャッシュ（`TIMETREE_FAILED_LOGIN_TTL`、既定60秒）してAPI連打を防ぐ
 
 ### キャッシュ
 - ファイルベース（`/tmp/timetree_cache`）

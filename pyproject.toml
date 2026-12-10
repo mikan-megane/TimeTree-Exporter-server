@@ -62,4 +62,8 @@ dev = [
     "black<26.0,>=24.10",
     "pytest<9.0.0,>=8.4.2",
     "pytest-cov<8,>=5",
+    # Web server dependencies (installed separately in the Docker image)
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.32.0,<1.0.0",
+    "portalocker>=2.10.0,<3.0.0",
 ]
